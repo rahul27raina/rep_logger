@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#080c08">
+<title>REP LOG</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Crimson+Pro:ital,wght@0,400;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#080c08;--bg2:#0f130f;--bg3:#141a14;--bg4:#1a221a;
+  --border:#1e281e;--border2:#2a362a;
+  --text:#dde8d0;--text2:#8a9e7a;--muted:#4a5e3a;--dim:#2a3a2a;
+  --acid:#a8e63c;--acid2:#7ab82a;
+  --blue:#4ac8e8;--blue2:#2a9ab8;--blue-bg:#0a1a22;--blue-border:#1a3a4a;
+  --gold:#d4b84a;--red:#e05050;--red-bg:#2a1414;--ok:#6fd47a;--ok-bg:#142014;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:999;opacity:0.4;}
+#app{max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;}
+
+/* TICKER */
+.ticker{background:var(--acid);color:#080c08;font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:3px;padding:7px 0;white-space:nowrap;overflow:hidden;flex-shrink:0;}
+.ticker-inner{display:inline-block;animation:ticker 32s linear infinite;}
+@keyframes ticker{from{transform:translateX(100vw);}to{transform:translateX(-100%);}}
+
+/* HEADER */
+.header{padding:18px 20px 14px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#0d160d 0%,var(--bg) 100%);flex-shrink:0;}
+.header-date{font-size:9px;color:var(--muted);letter-spacing:3px;margin-bottom:12px;}
+.targets-row{display:flex;gap:12px;}
+
+/* PROGRESS CARD */
+.prog-card{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;align-items:center;gap:12px;}
+.prog-card.pushup-card{border-color:var(--blue-border);background:var(--blue-bg);}
+.ring-wrap{position:relative;width:52px;height:52px;flex-shrink:0;}
+.ring-wrap svg{transform:rotate(-90deg);}
+.ring-bg{fill:none;stroke-width:4;}
+.ring-fill{fill:none;stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset 0.6s cubic-bezier(0.16,1,0.3,1);}
+.ring-squats .ring-bg{stroke:#1a2a1a;}
+.ring-squats .ring-fill{stroke:var(--acid);}
+.ring-pushups .ring-bg{stroke:#0a2030;}
+.ring-pushups .ring-fill{stroke:var(--blue);}
+.ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:0;}
+.ring-squats .ring-label{color:var(--acid);}
+.ring-pushups .ring-label{color:var(--blue);}
+.prog-info{}
+.prog-eyebrow{font-size:8px;letter-spacing:3px;color:var(--muted);margin-bottom:2px;}
+.prog-card.pushup-card .prog-eyebrow{color:var(--blue2);}
+.prog-count{font-family:'Bebas Neue',sans-serif;font-size:32px;line-height:1;letter-spacing:-1px;}
+.prog-card:not(.pushup-card) .prog-count{color:var(--acid);}
+.prog-card.pushup-card .prog-count{color:var(--blue);}
+.prog-target{font-size:9px;color:var(--muted);letter-spacing:1px;margin-top:2px;}
+.prog-done{font-size:9px;letter-spacing:1px;margin-top:2px;}
+.prog-card:not(.pushup-card) .prog-done{color:var(--ok);}
+.prog-card.pushup-card .prog-done{color:var(--blue);}
+
+/* NAV — 4 tabs */
+.nav{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg2);}
+.nav-btn{flex:1;padding:12px 2px;background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);font-size:8px;letter-spacing:2px;cursor:pointer;text-transform:uppercase;font-family:'JetBrains Mono',monospace;transition:color 0.2s,border-color 0.2s;}
+.nav-btn.active-sq{color:var(--acid);border-bottom-color:var(--acid);}
+.nav-btn.active-pu{color:var(--blue);border-bottom-color:var(--blue);}
+
+/* CONTENT */
+.content{flex:1;padding:18px 18px 24px;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+
+/* DATE ROW */
+.date-row{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+.date-nav-btn{background:var(--bg3);border:1px solid var(--border2);border-radius:6px;color:var(--text2);font-size:16px;width:36px;height:36px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background 0.15s;}
+.date-nav-btn:active{background:var(--bg4);}
+.date-nav-btn:disabled{opacity:0.3;cursor:default;}
+.date-display{flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:8px 12px;text-align:center;position:relative;}
+.date-display input[type="date"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;font-size:16px;}
+.date-display-text{font-size:11px;letter-spacing:2px;pointer-events:none;}
+.date-display-text.is-today{color:var(--acid);}
+.date-display-text.is-today-pu{color:var(--blue);}
+.date-display-text.is-past{color:var(--gold);}
+
+/* INPUT */
+.input-row{display:flex;gap:10px;margin-bottom:10px;}
+.rep-input{flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:36px;padding:12px 16px;outline:none;font-family:'Bebas Neue',sans-serif;letter-spacing:1px;-webkit-appearance:none;appearance:none;transition:border-color 0.2s;}
+.rep-input:focus{border-color:var(--acid2);}
+.rep-input.pu-input:focus{border-color:var(--blue2);}
+.rep-input::placeholder{color:var(--dim);}
+.add-btn{background:var(--acid);border:none;border-radius:8px;color:#080c08;font-size:28px;width:62px;cursor:pointer;font-weight:700;font-family:'Bebas Neue',sans-serif;transition:opacity 0.15s,transform 0.1s;flex-shrink:0;}
+.add-btn.pu-btn{background:var(--blue);}
+.add-btn:active{opacity:0.75;transform:scale(0.95);}
+.time-note{font-size:10px;color:var(--muted);margin-bottom:14px;letter-spacing:1px;}
+
+/* FLASH */
+.flash{padding:10px 14px;border-radius:7px;font-size:11px;margin-bottom:14px;letter-spacing:1px;animation:fadein 0.2s ease;}
+.flash.ok{background:var(--ok-bg);color:var(--ok);}
+.flash.ok-pu{background:var(--blue-bg);color:var(--blue);}
+.flash.err{background:var(--red-bg);color:var(--red);}
+@keyframes fadein{from{opacity:0;transform:translateY(-5px);}to{opacity:1;transform:translateY(0);}}
+
+/* SETS */
+.empty{color:var(--dim);font-size:11px;text-align:center;margin-top:40px;letter-spacing:3px;}
+.section-label{font-size:9px;letter-spacing:4px;color:var(--muted);margin-bottom:10px;}
+.set-list{display:flex;flex-direction:column;gap:7px;}
+.set-item{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:12px;padding:12px 14px;background:var(--bg2);border-radius:8px;border:1px solid var(--border);animation:slidein 0.2s ease;}
+.set-item.pu-item{border-color:var(--blue-border);background:var(--blue-bg);}
+@keyframes slidein{from{opacity:0;transform:translateX(-8px);}to{opacity:1;transform:translateX(0);}}
+.set-num{font-size:9px;color:var(--muted);letter-spacing:3px;white-space:nowrap;}
+.set-reps{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--acid);letter-spacing:1px;}
+.set-item.pu-item .set-reps{color:var(--blue);}
+.set-time{font-size:10px;color:var(--muted);text-align:right;letter-spacing:1px;}
+.del-btn{background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer;padding:4px 6px;transition:color 0.15s;line-height:1;}
+.del-btn:active{color:var(--red);}
+
+/* STATS */
+.stats-row{display:flex;gap:8px;margin-bottom:16px;}
+.stat-box{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center;}
+.stat-box.pu-stat{background:var(--blue-bg);border-color:var(--blue-border);}
+.stat-val{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--acid);letter-spacing:1px;}
+.stat-box.pu-stat .stat-val{color:var(--blue);}
+.stat-lbl{font-size:8px;color:var(--muted);letter-spacing:2px;margin-top:2px;}
+
+/* CHARTS */
+.chart-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;}
+.chart-wrap.pu-chart{background:var(--blue-bg);border-color:var(--blue-border);}
+.chart-title{font-size:9px;letter-spacing:4px;color:var(--muted);margin-bottom:14px;}
+.hour-bars{display:flex;align-items:flex-end;gap:3px;height:80px;margin-bottom:8px;}
+.hour-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.hour-bar{width:100%;background:var(--bg4);border-radius:3px 3px 0 0;transition:height 0.4s cubic-bezier(0.16,1,0.3,1);min-height:3px;}
+.hour-bar.has-data{background:var(--acid2);}
+.hour-bar.has-data-pu{background:var(--blue2);}
+.hour-bar.current-hour{background:var(--acid);}
+.hour-bar.current-hour-pu{background:var(--blue);}
+.hour-label{font-size:7px;color:var(--muted);}
+.hour-count{font-size:8px;color:var(--text2);min-height:10px;}
+.daily-bars{display:flex;align-items:flex-end;gap:4px;height:90px;margin-bottom:8px;}
+.daily-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;}
+.daily-bar{width:100%;background:var(--bg4);border-radius:3px 3px 0 0;transition:height 0.5s cubic-bezier(0.16,1,0.3,1);min-height:3px;}
+.daily-bar.has-data{background:var(--acid2);}
+.daily-bar.has-data-pu{background:var(--blue2);}
+.daily-bar.today-bar{background:var(--acid);}
+.daily-bar.today-bar-pu{background:var(--blue);}
+.daily-date-label{font-size:7px;color:var(--muted);text-align:center;writing-mode:vertical-lr;transform:rotate(180deg);height:28px;overflow:hidden;}
+.daily-total-label{font-size:8px;color:var(--text2);min-height:10px;}
+/* TARGET LINE */
+.target-line-wrap{position:relative;height:3px;background:var(--border);border-radius:2px;margin:8px 0 4px;}
+.target-line{position:absolute;top:-1px;width:2px;height:5px;background:var(--gold);border-radius:1px;}
+.target-legend{font-size:9px;color:var(--gold);letter-spacing:1px;margin-bottom:8px;}
+
+/* HISTORY */
+.history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+.alltime-label{font-size:9px;letter-spacing:4px;color:var(--muted);margin-bottom:3px;}
+.alltime-count{font-family:'Bebas Neue',sans-serif;font-size:40px;color:var(--text);letter-spacing:1px;}
+.export-btn{background:none;border:1px solid var(--border2);border-radius:7px;color:var(--gold);font-size:9px;letter-spacing:2px;padding:9px 12px;cursor:pointer;font-family:'JetBrains Mono',monospace;white-space:nowrap;transition:background 0.2s;}
+.export-btn:active{background:#1a1600;}
+.day-list{display:flex;flex-direction:column;gap:7px;}
+.day-row{padding:12px 14px;background:var(--bg2);border-radius:8px;border:1px solid var(--border);}
+.day-row.today-row{background:linear-gradient(135deg,#0f1a0a,#0d160d);border-color:var(--border2);}
+.day-row.today-row-pu{background:linear-gradient(135deg,#0a1a22,#080c10);border-color:var(--blue-border);}
+.day-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.day-date{font-size:11px;color:var(--muted);}
+.day-row.today-row .day-date,.day-row.today-row-pu .day-date{color:var(--acid2);}
+.day-row.today-row-pu .day-date{color:var(--blue2);}
+.today-badge{font-size:8px;letter-spacing:2px;color:var(--acid2);margin-left:6px;}
+.today-badge-pu{color:var(--blue2);}
+.day-total{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--text);letter-spacing:1px;}
+.day-bar-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:5px;position:relative;}
+.day-bar-fill{height:100%;border-radius:2px;background:var(--acid2);}
+.day-row.today-row .day-bar-fill{background:var(--acid);}
+.day-row.today-row-pu .day-bar-fill{background:var(--blue);}
+.day-target-mark{position:absolute;top:-1px;width:2px;height:5px;background:var(--gold);border-radius:1px;}
+.day-meta{font-size:9px;color:var(--muted);letter-spacing:1px;}
+.hit-badge{display:inline-block;margin-left:6px;font-size:8px;letter-spacing:1px;color:var(--ok);}
+
+/* FOOTER */
+.footer{padding:20px 18px 40px;border-top:1px solid var(--border);background:linear-gradient(0deg,#0d160d 0%,var(--bg) 100%);flex-shrink:0;}
+.footer-title{font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:4px;color:var(--acid);margin-bottom:14px;}
+.footer-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px;}
+.footer-card-icon{font-size:18px;margin-bottom:6px;}
+.footer-card-head{font-size:9px;letter-spacing:3px;color:var(--acid2);margin-bottom:6px;}
+.footer-card-body{font-family:'Crimson Pro',serif;font-size:14px;color:var(--text2);line-height:1.6;font-style:italic;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="ticker"><span class="ticker-inner" id="ticker-text"></span></div>
+
+  <div class="header">
+    <div class="header-date" id="header-date"></div>
+    <div class="targets-row">
+      <div class="prog-card" id="sq-prog-card">
+        <div class="ring-wrap">
+          <svg width="52" height="52" viewBox="0 0 52 52">
+            <circle class="ring-bg ring-squats" cx="26" cy="26" r="22"/>
+            <circle class="ring-fill ring-squats" id="sq-ring" cx="26" cy="26" r="22"
+              stroke-dasharray="138.2" stroke-dashoffset="138.2"/>
+          </svg>
+          <div class="ring-label ring-squats" id="sq-pct">0%</div>
+        </div>
+        <div class="prog-info">
+          <div class="prog-eyebrow">SQUATS</div>
+          <div class="prog-count" id="sq-count">0</div>
+          <div class="prog-target" id="sq-target-lbl">TARGET 200</div>
+        </div>
+      </div>
+      <div class="prog-card pushup-card" id="pu-prog-card">
+        <div class="ring-wrap">
+          <svg width="52" height="52" viewBox="0 0 52 52">
+            <circle class="ring-bg ring-pushups" cx="26" cy="26" r="22"/>
+            <circle class="ring-fill ring-pushups" id="pu-ring" cx="26" cy="26" r="22"
+              stroke-dasharray="138.2" stroke-dashoffset="138.2"/>
+          </svg>
+          <div class="ring-label ring-pushups" id="pu-pct">0%</div>
+        </div>
+        <div class="prog-info">
+          <div class="prog-eyebrow">PUSH-UPS</div>
+          <div class="prog-count" id="pu-count">0</div>
+          <div class="prog-target" id="pu-target-lbl">TARGET 50</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active-sq" id="nav-squats"   onclick="switchView('squats')">SQUATS</button>
+    <button class="nav-btn"           id="nav-pushups"  onclick="switchView('pushups')">PUSH-UPS</button>
+    <button class="nav-btn"           id="nav-trends"   onclick="switchView('trends')">TRENDS</button>
+    <button class="nav-btn"           id="nav-history"  onclick="switchView('history')">HISTORY</button>
+  </div>
+
+  <div class="content" id="content"></div>
+
+  <div class="footer">
+    <div class="footer-title">WHY THIS MATTERS</div>
+    <div class="footer-card">
+      <div class="footer-card-icon">👶</div>
+      <div class="footer-card-head">AS A FATHER</div>
+      <div class="footer-card-body">Your child will need to be lifted, carried, chased, and caught for years. Strong legs and a stable posterior chain mean you show up — physically — every single day. You're not just building muscle. You're building the foundation of a dad who never says "my back hurts."</div>
+    </div>
+    <div class="footer-card">
+      <div class="footer-card-icon">⚡</div>
+      <div class="footer-card-head">AS A FITNESS PERSON</div>
+      <div class="footer-card-body">Squats activate more muscle mass than almost any other movement — glutes, quads, hamstrings, core, spine stabilisers. Each rep triggers a hormonal cascade: testosterone, growth hormone, cortisol regulation. This is the one move that earns everything else.</div>
+    </div>
+    <div class="footer-card">
+      <div class="footer-card-icon">🔥</div>
+      <div class="footer-card-head">IN YOUR STAMINA</div>
+      <div class="footer-card-body">Squats and push-ups together drive blood flow, boost testosterone, and build the endurance that matters most. Men who train consistently report higher energy, sharper focus, and more vitality. This is the most honest thing on this page.</div>
+    </div>
+  </div>
+
+</div>
+<script>
+const SQ_KEY = "squat-log-v2";
+const PU_KEY = "pushup-log-v1";
+const SQ_TARGET = 200;
+const PU_TARGET = 50;
+
+const QUOTES = [
+  "EVERY REP IS A VOTE FOR THE PERSON YOU'RE BECOMING",
+  "THE BAR DOESN'T CARE ABOUT YOUR EXCUSES",
+  "SQUAT DEEP. LIVE FULL.",
+  "YOUR FUTURE SELF IS WATCHING. DON'T EMBARRASS HIM.",
+  "THE ONLY BAD SQUAT IS THE ONE YOU DIDN'T DO",
+  "STRENGTH IS BUILT IN THE DESCENT",
+  "GO LOW OR GO HOME · PUSH HARD OR GO HOME",
+  "PAIN IS TEMPORARY. GAINS ARE FOREVER.",
+  "NO SHORTCUTS. NO EXCUSES. JUST REPS.",
+  "200 SQUATS. 50 PUSH-UPS. EVERY. SINGLE. DAY.",
+];
+document.getElementById("ticker-text").textContent = QUOTES.map(q => `${q}   ·   `).join("") + QUOTES[0] + "   ·   ";
+
+function getTodayKey() { return new Date().toISOString().split("T")[0]; }
+function getNow() { const n=new Date(); return `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`; }
+function loadData(key) { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } }
+function saveData(key, d) { localStorage.setItem(key, JSON.stringify(d)); }
+
+let sqLog = loadData(SQ_KEY);
+let puLog = loadData(PU_KEY);
+let view = "squats";
+let activeDate = getTodayKey();
+let flashTimer = null;
+
+// Migrate squats v1 (numbers) → v2 (objects)
+Object.keys(sqLog).forEach(date => {
+  if (sqLog[date].length > 0 && typeof sqLog[date][0] === 'number') {
+    sqLog[date] = sqLog[date].map(r => ({ reps: r, time: "--:--" }));
+    saveData(SQ_KEY, sqLog);
+  }
+});
+
+function getLog() { return view === 'squats' ? sqLog : puLog; }
+function getKey() { return view === 'squats' ? SQ_KEY : PU_KEY; }
+function getTarget() { return view === 'squats' ? SQ_TARGET : PU_TARGET; }
+function isPU() { return view === 'pushups'; }
+
+function todaySets(log) { return log[getTodayKey()] || []; }
+function todayTotal(log) { return todaySets(log).reduce((a,b) => a+b.reps, 0); }
+function activeSets() { return getLog()[activeDate] || []; }
+
+function updateHeader() {
+  const today = getTodayKey();
+  document.getElementById("header-date").textContent = today;
+
+  const sqTotal = todayTotal(sqLog);
+  const puTotal = todayTotal(puLog);
+  const sqPct = Math.min(100, Math.round(sqTotal / SQ_TARGET * 100));
+  const puPct = Math.min(100, Math.round(puTotal / PU_TARGET * 100));
+  const circ = 138.2;
+
+  document.getElementById("sq-count").textContent = sqTotal;
+  document.getElementById("sq-pct").textContent = sqPct + "%";
+  document.getElementById("sq-ring").style.strokeDashoffset = circ - (circ * sqPct / 100);
+  document.getElementById("sq-target-lbl").textContent = sqTotal >= SQ_TARGET ? "✓ TARGET HIT" : `TARGET ${SQ_TARGET}`;
+
+  document.getElementById("pu-count").textContent = puTotal;
+  document.getElementById("pu-pct").textContent = puPct + "%";
+  document.getElementById("pu-ring").style.strokeDashoffset = circ - (circ * puPct / 100);
+  document.getElementById("pu-target-lbl").textContent = puTotal >= PU_TARGET ? "✓ TARGET HIT" : `TARGET ${PU_TARGET}`;
+}
+
+function showFlash(type, msg) {
+  clearTimeout(flashTimer);
+  const ex = document.getElementById("flash");
+  if (ex) ex.remove();
+  const el = document.createElement("div");
+  el.id = "flash"; el.className = `flash ${type}`; el.textContent = msg;
+  const after = document.querySelector(".input-row");
+  if (after) after.after(el);
+  flashTimer = setTimeout(() => el.remove(), 2200);
+}
+
+function addSet() {
+  const input = document.getElementById("rep-input");
+  const val = parseInt(input.value, 10);
+  const min = isPU() ? 5 : 10;
+  if (isNaN(val) || val < min) { showFlash("err", `Minimum ${min} reps per set`); input.focus(); return; }
+  const log = getLog(); const key = getKey();
+  const isBack = activeDate !== getTodayKey();
+  const entry = { reps: val, time: isBack ? "--:--" : getNow(), backdated: isBack };
+  log[activeDate] = [...(log[activeDate] || []), entry];
+  saveData(key, log);
+  input.value = ""; input.focus();
+  showFlash(isPU() ? "ok-pu" : "ok", isBack ? `+${val} added to ${activeDate}` : `+${val} @ ${entry.time}`);
+  updateHeader();
+  renderLog();
+}
+
+function deleteSet(idx) {
+  const log = getLog(); const key = getKey();
+  const sets = (log[activeDate] || []).filter((_,i) => i !== idx);
+  if (sets.length === 0) delete log[activeDate]; else log[activeDate] = sets;
+  saveData(key, log);
+  updateHeader();
+  renderLog();
+}
+
+function shiftDate(days) {
+  const d = new Date(activeDate); d.setDate(d.getDate() + days);
+  const nk = d.toISOString().split('T')[0];
+  if (nk <= getTodayKey()) { activeDate = nk; renderLog(); }
+}
+function setActiveDate(val) { if (val && val <= getTodayKey()) { activeDate = val; renderLog(); } }
+
+/* ── SQUATS / PUSHUPS LOG TAB ── */
+function renderLog() {
+  const sets = activeSets();
+  const today = getTodayKey();
+  const isBack = activeDate !== today;
+  const pu = isPU();
+  const inputClass = pu ? 'rep-input pu-input' : 'rep-input';
+  const btnClass = pu ? 'add-btn pu-btn' : 'add-btn';
+  const itemClass = pu ? 'set-item pu-item' : 'set-item';
+  const dateClass = isBack ? 'is-past' : (pu ? 'is-today-pu' : 'is-today');
+  const dateLabel = isBack ? `${activeDate} ✎` : 'TODAY';
+  const target = getTarget();
+  const total = sets.reduce((a,b) => a+b.reps, 0);
+  const remaining = Math.max(0, target - total);
+
+  document.getElementById("content").innerHTML = `
+    <div class="date-row">
+      <button class="date-nav-btn" onclick="shiftDate(-1)">‹</button>
+      <div class="date-display">
+        <input type="date" id="date-picker" value="${activeDate}" max="${today}" onchange="setActiveDate(this.value)">
+        <div class="date-display-text ${dateClass}">${dateLabel}</div>
+      </div>
+      <button class="date-nav-btn" onclick="shiftDate(1)" ${activeDate === today ? 'disabled' : ''}>›</button>
+    </div>
+    <div class="input-row">
+      <input class="${inputClass}" id="rep-input" type="number" inputmode="numeric" pattern="[0-9]*" placeholder="REPS" min="${pu?5:10}" autocomplete="off">
+      <button class="${btnClass}" onclick="addSet()">+</button>
+    </div>
+    <div class="time-note">${isBack ? '✎ BACKDATING TO ' + activeDate : (remaining > 0 ? `⚡ ${remaining} TO TARGET` : '✓ TARGET CRUSHED')}</div>
+    ${sets.length === 0 ? `<div class="empty">NO SETS YET</div>` : `
+    <div class="section-label">${isBack ? 'BACKDATED SETS' : 'TODAY\'S SETS'}</div>
+    <div class="set-list">
+      ${[...sets].reverse().map((s,ri) => {
+        const i = sets.length - 1 - ri;
+        return `<div class="${itemClass}">
+          <span class="set-num">S${i+1}</span>
+          <span class="set-reps">${s.reps}</span>
+          <span class="set-time">${s.backdated?'✎':''}${s.time}</span>
+          <button class="del-btn" onclick="deleteSet(${i})">×</button>
+        </div>`;
+      }).join("")}
+    </div>`}
+  `;
+  const ri = document.getElementById("rep-input");
+  if (ri) ri.addEventListener("keydown", e => { if (e.key === "Enter") addSet(); });
+}
+
+/* ── TRENDS ── */
+function renderTrends() {
+  const today = getTodayKey();
+  const currentHour = new Date().getHours();
+
+  function getHourly(log) {
+    const sets = log[today] || [];
+    const hourly = Array(24).fill(0);
+    sets.forEach(s => {
+      if (s.time && s.time !== '--:--') { const h = parseInt(s.time.split(':')[0],10); if (!isNaN(h)) hourly[h] += s.reps; }
+    });
+    return hourly;
+  }
+  function getDays(log) {
+    const days = [];
+    for (let i=13;i>=0;i--) {
+      const d = new Date(); d.setDate(d.getDate()-i);
+      const key = d.toISOString().split('T')[0];
+      const label = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
+      const daysets = log[key] || [];
+      days.push({ key, label, total: daysets.reduce((a,b)=>a+b.reps,0) });
+    }
+    return days;
+  }
+
+  const sqHourly = getHourly(sqLog);
+  const puHourly = getHourly(puLog);
+  const showHours = []; for(let h=5;h<=23;h++) showHours.push(h);
+  const maxH = Math.max(...showHours.map(h => Math.max(sqHourly[h],puHourly[h])),1);
+
+  const sqDays = getDays(sqLog);
+  const puDays = getDays(puLog);
+  const maxSqD = Math.max(...sqDays.map(d=>d.total),1);
+  const maxPuD = Math.max(...puDays.map(d=>d.total),1);
+
+  function statsOf(log, target) {
+    const totals = Object.values(log).map(s=>s.reduce((a,b)=>a+b.reps,0));
+    return {
+      best: Math.max(...totals,0),
+      avg: totals.length ? Math.round(totals.reduce((a,b)=>a+b,0)/totals.length) : 0,
+      hits: totals.filter(t=>t>=target).length,
+    };
+  }
+  const sqS = statsOf(sqLog, SQ_TARGET);
+  const puS = statsOf(puLog, PU_TARGET);
+
+  document.getElementById("content").innerHTML = `
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-val">${sqS.best}</div><div class="stat-lbl">SQ BEST</div></div>
+      <div class="stat-box"><div class="stat-val">${sqS.avg}</div><div class="stat-lbl">SQ AVG</div></div>
+      <div class="stat-box"><div class="stat-val">${sqS.hits}</div><div class="stat-lbl">SQ 200 DAYS</div></div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box pu-stat"><div class="stat-val">${puS.best}</div><div class="stat-lbl">PU BEST</div></div>
+      <div class="stat-box pu-stat"><div class="stat-val">${puS.avg}</div><div class="stat-lbl">PU AVG</div></div>
+      <div class="stat-box pu-stat"><div class="stat-val">${puS.hits}</div><div class="stat-lbl">PU 50 DAYS</div></div>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="chart-title">TODAY BY HOUR</div>
+      <div class="hour-bars">
+        ${showHours.map(h => {
+          const sq = sqHourly[h]; const pu = puHourly[h]; const val = sq + pu;
+          const isCur = h === currentHour;
+          const cls = val>0 ? (isCur ? 'current-hour' : 'has-data') : '';
+          return `<div class="hour-bar-col">
+            <div class="hour-count">${val>0?val:''}</div>
+            <div class="hour-bar ${cls}" style="height:${Math.max(4,Math.round(val/maxH*70))}px"></div>
+            <div class="hour-label">${h%3===0?String(h).padStart(2,'0'):''}</div>
+          </div>`;
+        }).join("")}
+      </div>
+      <div style="font-size:9px;color:var(--muted);letter-spacing:2px;text-align:center;">HOUR OF DAY (SQUATS + PUSH-UPS)</div>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="chart-title">SQUATS — LAST 14 DAYS</div>
+      <div class="target-legend">— TARGET ${SQ_TARGET}</div>
+      <div class="daily-bars">
+        ${sqDays.map(({key,label,total}) => {
+          const tPct = Math.min(100,Math.round(SQ_TARGET/maxSqD*100));
+          return `<div class="daily-bar-col">
+            <div class="daily-total-label">${total>0?total:''}</div>
+            <div class="daily-bar ${total>0?(key===today?'today-bar':'has-data'):''}" style="height:${Math.max(3,Math.round(total/maxSqD*82))}px"></div>
+            <div class="daily-date-label">${label}</div>
+          </div>`;
+        }).join("")}
+      </div>
+      <div style="font-size:9px;color:var(--muted);letter-spacing:2px;text-align:center;">DATE</div>
+    </div>
+
+    <div class="chart-wrap pu-chart">
+      <div class="chart-title">PUSH-UPS — LAST 14 DAYS</div>
+      <div class="target-legend">— TARGET ${PU_TARGET}</div>
+      <div class="daily-bars">
+        ${puDays.map(({key,label,total}) => {
+          return `<div class="daily-bar-col">
+            <div class="daily-total-label">${total>0?total:''}</div>
+            <div class="daily-bar ${total>0?(key===today?'today-bar-pu':'has-data-pu'):''}" style="height:${Math.max(3,Math.round(total/maxPuD*82))}px"></div>
+            <div class="daily-date-label">${label}</div>
+          </div>`;
+        }).join("")}
+      </div>
+      <div style="font-size:9px;color:var(--muted);letter-spacing:2px;text-align:center;">DATE</div>
+    </div>
+  `;
+}
+
+/* ── HISTORY ── */
+function renderHistory() {
+  const today = getTodayKey();
+  const allDates = [...new Set([...Object.keys(sqLog), ...Object.keys(puLog)])].sort((a,b)=>b.localeCompare(a));
+  const allTime = { sq: 0, pu: 0 };
+  allDates.forEach(d => {
+    allTime.sq += (sqLog[d]||[]).reduce((a,b)=>a+b.reps,0);
+    allTime.pu += (puLog[d]||[]).reduce((a,b)=>a+b.reps,0);
+  });
+  const maxSq = Math.max(...allDates.map(d=>(sqLog[d]||[]).reduce((a,b)=>a+b.reps,0)),1);
+  const maxPu = Math.max(...allDates.map(d=>(puLog[d]||[]).reduce((a,b)=>a+b.reps,0)),1);
+
+  document.getElementById("content").innerHTML = `
+    <div class="history-header">
+      <div>
+        <div class="alltime-label">ALL TIME · SQ / PU</div>
+        <div class="alltime-count">${allTime.sq.toLocaleString()} / ${allTime.pu.toLocaleString()}</div>
+      </div>
+      <button class="export-btn" onclick="exportCSV()">EXPORT CSV</button>
+    </div>
+    ${allDates.length === 0 ? '<div class="empty">NO HISTORY YET</div>' : `
+    <div class="day-list">
+      ${allDates.map(date => {
+        const sqTotal = (sqLog[date]||[]).reduce((a,b)=>a+b.reps,0);
+        const puTotal = (puLog[date]||[]).reduce((a,b)=>a+b.reps,0);
+        const sqSets = (sqLog[date]||[]).length;
+        const puSets = (puLog[date]||[]).length;
+        const isToday = date === today;
+        const sqHit = sqTotal >= SQ_TARGET;
+        const puHit = puTotal >= PU_TARGET;
+        const sqPct = Math.min(100, Math.round(sqTotal/maxSq*100));
+        const puPct = Math.min(100, Math.round(puTotal/maxPu*100));
+        return `<div class="day-row ${isToday?'today-row':''}">
+          <div class="day-top">
+            <div>
+              <span class="day-date">${date}</span>
+              ${isToday?'<span class="today-badge">TODAY</span>':''}
+            </div>
+            <div style="text-align:right">
+              <span style="font-family:'Bebas Neue';font-size:18px;color:var(--acid)">${sqTotal}</span>
+              <span style="font-size:10px;color:var(--muted);margin:0 4px">/</span>
+              <span style="font-family:'Bebas Neue';font-size:18px;color:var(--blue)">${puTotal}</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px">
+            <div class="day-bar-track">
+              <div class="day-bar-fill ${isToday?'':'day-bar-sq'}" style="width:${sqPct}%;background:${isToday?'var(--acid)':'var(--acid2)'}"></div>
+            </div>
+            <div class="day-bar-track">
+              <div class="day-bar-fill" style="width:${puPct}%;background:${isToday?'var(--blue)':'var(--blue2)'}"></div>
+            </div>
+          </div>
+          <div class="day-meta">
+            SQ: ${sqSets} sets${sqHit?' <span class="hit-badge">✓200</span>':''}
+            &nbsp;·&nbsp;
+            PU: ${puSets} sets${puHit?' <span class="hit-badge" style="color:var(--blue)">✓50</span>':''}
+          </div>
+        </div>`;
+      }).join("")}
+    </div>`}
+  `;
+}
+
+function exportCSV() {
+  const rows = [["date","exercise","set_number","reps","time"]];
+  const allDates = [...new Set([...Object.keys(sqLog),...Object.keys(puLog)])].sort();
+  allDates.forEach(date => {
+    (sqLog[date]||[]).forEach((s,i) => rows.push([date,"squat",i+1,s.reps,s.time||'--:--']));
+    (puLog[date]||[]).forEach((s,i) => rows.push([date,"pushup",i+1,s.reps,s.time||'--:--']));
+  });
+  const csv = rows.map(r=>r.join(",")).join("\n");
+  const blob = new Blob([csv],{type:"text/csv"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href=url; a.download=`reps-${getTodayKey()}.csv`;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+function switchView(v) {
+  view = v;
+  activeDate = getTodayKey();
+  ["squats","pushups","trends","history"].forEach(t => {
+    const btn = document.getElementById(`nav-${t}`);
+    btn.className = 'nav-btn';
+    if (t === v) btn.className += (v==='pushups' ? ' active-pu' : ' active-sq');
+  });
+  if (v==='squats'||v==='pushups') renderLog();
+  else if (v==='trends') renderTrends();
+  else renderHistory();
+}
+
+updateHeader();
+renderLog();
+</script>
+</body>
+</html>
